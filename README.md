@@ -1,6 +1,8 @@
-# 📚 PaperFinder — 在线论文检索工具
+# 🥤 PaperFinder — 论文检索小工具
 
-聚合 **OpenAlex**、**Semantic Scholar**、**Crossref**、**PubMed**、**arXiv** 五个免费公开数据源，帮你在网上查找**可免费下载全文**的学术论文。五个数据源**并行检索、谁先返回就先显示谁**，针对国内网络做了加速优化。
+聚合 OpenAlex、Semantic Scholar、Crossref、PubMed、arXiv 五个免费数据源，在线检索可免费下载的学术论文，多源并行、谁先到先显示。纯前端、无后端，支持本地双击即用。
+
+> 我chovy! 怎么老师只叫我们查文献但是没教我们怎么查呀，没关系，网站很简陋，以后有什么想法我会继续跟进
 
 ## ✨ 功能
 
