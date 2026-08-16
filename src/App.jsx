@@ -10,6 +10,7 @@ import {
 } from './api/index.js';
 import ResultCard from './components/ResultCard.jsx';
 import PixelCola from './components/PixelCola.jsx';
+import { getIeeeKey, setIeeeKey } from './api/ieee.js';
 import { useFavorites } from './hooks/useFavorites.js';
 import { useSearchHistory } from './hooks/useSearchHistory.js';
 import { useViewHistory } from './hooks/useViewHistory.js';
@@ -38,7 +39,9 @@ export default function App() {
   const [oaOnly, setOaOnly] = useState(true);
   const [sort, setSort] = useState('relevance');
   const [autoSearch, setAutoSearch] = useState(false);
-  const [tab, setTab] = useState('results'); // results | favorites
+  const [tab, setTab] = useState('results'); // results | favorites | history
+  const [ieeeKeyInput, setIeeeKeyInput] = useState('');
+  const [ieeeConfigured, setIeeeConfigured] = useState(() => !!getIeeeKey());
 
   // 流式结果：按到达顺序增量合并（谁先加载出来先显示谁）
   const [papers, setPapers] = useState([]);
@@ -288,6 +291,46 @@ export default function App() {
               输入即搜
             </label>
           </div>
+
+          {source === 'ieee' && (
+            <div className="ieee-key-row">
+              <input
+                className="ieee-key-input"
+                type="password"
+                placeholder="IEEE API Key（选填，申请：developer.ieee.org）"
+                value={ieeeKeyInput}
+                onChange={(e) => setIeeeKeyInput(e.target.value)}
+              />
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  setIeeeKey(ieeeKeyInput);
+                  setIeeeConfigured(true);
+                }}
+              >
+                💾 保存 Key
+              </button>
+              {ieeeConfigured && (
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => {
+                    setIeeeKey('');
+                    setIeeeKeyInput('');
+                    setIeeeConfigured(false);
+                  }}
+                >
+                  清除
+                </button>
+              )}
+              <span className="hint-label">
+                {ieeeConfigured
+                  ? '✅ 已配置官方 Key，将直连 IEEE Xplore API'
+                  : '填写 Key 直连 IEEE Xplore 官方 API；留空则用公开元数据通道'}
+              </span>
+            </div>
+          )}
         </form>
 
         {history.length > 0 && (

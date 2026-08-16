@@ -246,6 +246,34 @@ body {
   accent-color: var(--primary);
 }
 
+/* ---------- IEEE API Key 设置行 ---------- */
+.ieee-key-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: var(--chip-bg);
+  border-radius: 10px;
+}
+
+.ieee-key-input {
+  flex: 1;
+  min-width: 220px;
+  padding: 8px 12px;
+  font-size: 13px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--input-bg);
+  color: var(--text);
+  outline: none;
+}
+
+.ieee-key-input:focus {
+  border-color: var(--primary);
+}
+
 /* ---------- 提示行 / 历史 / 热门 ---------- */
 .hint-row,
 .history-row,
