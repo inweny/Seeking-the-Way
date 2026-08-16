@@ -369,6 +369,15 @@ body {
   color: var(--warn-fg);
 }
 
+.btn-remove {
+  color: var(--muted);
+}
+
+.btn-remove:hover {
+  border-color: var(--danger-fg);
+  color: var(--danger-fg);
+}
+
 /* ---------- 数据源状态条 ---------- */
 .src-status {
   display: flex;
@@ -478,6 +487,14 @@ body {
   font-size: 12px;
   color: var(--oa-fg);
   background: var(--oa-bg);
+  padding: 2px 10px;
+  border-radius: 999px;
+}
+
+.viewed-tag {
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--chip-bg);
   padding: 2px 10px;
   border-radius: 999px;
 }

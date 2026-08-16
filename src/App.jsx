@@ -12,6 +12,7 @@ import ResultCard from './components/ResultCard.jsx';
 import PixelCola from './components/PixelCola.jsx';
 import { useFavorites } from './hooks/useFavorites.js';
 import { useSearchHistory } from './hooks/useSearchHistory.js';
+import { useViewHistory } from './hooks/useViewHistory.js';
 import { useTheme } from './hooks/useTheme.js';
 import { suggestEnglish, HOT_KEYWORDS } from './data/keywords.js';
 import { exportPapers } from './utils/cite.js';
@@ -27,6 +28,7 @@ const IDENT_LABEL = { doi: 'DOI', pmid: 'PMID', arxiv: 'arXiv 编号' };
 export default function App() {
   const { favorites, isFavorite, toggleFavorite } = useFavorites();
   const { history, addHistory, removeHistory, clearHistory } = useSearchHistory();
+  const { history: viewHistory, addView, removeView, clearViews } = useViewHistory();
   const [theme, setTheme] = useTheme();
 
   const [query, setQuery] = useState('');
@@ -216,6 +218,9 @@ export default function App() {
               <button className={`tab ${tab === 'favorites' ? 'active' : ''}`} onClick={() => setTab('favorites')}>
                 收藏夹{favCount > 0 ? ` (${favCount})` : ''}
               </button>
+              <button className={`tab ${tab === 'history' ? 'active' : ''}`} onClick={() => setTab('history')}>
+                浏览历史{viewHistory.length > 0 ? ` (${viewHistory.length})` : ''}
+              </button>
             </nav>
           </div>
         </div>
@@ -372,6 +377,7 @@ export default function App() {
                   paper={p}
                   isFav={isFavorite(p)}
                   onToggleFav={toggleFavorite}
+                  onViewed={addView}
                 />
               ))}
             </div>
@@ -414,6 +420,40 @@ export default function App() {
                       paper={p}
                       isFav
                       onToggleFav={toggleFavorite}
+                      onViewed={addView}
+                    />
+                  ))}
+                </div>
+              </>
+            )}
+          </section>
+        )}
+
+        {tab === 'history' && (
+          <section>
+            {viewHistory.length === 0 ? (
+              <div className="empty">
+                <p>还没有浏览记录。</p>
+                <p className="hint">在搜索结果里点击论文标题、「📄 免费全文」或「DOI」链接，就会自动记录到这里，方便回头再看。</p>
+              </div>
+            ) : (
+              <>
+                <div className="fav-tools">
+                  <p className="count-line">共浏览 <strong>{viewHistory.length}</strong> 篇论文（最近浏览在前）</p>
+                  <div className="fav-btns">
+                    <button className="btn" onClick={clearViews}>🗑 清空历史</button>
+                  </div>
+                </div>
+                <div className="results">
+                  {viewHistory.map((p) => (
+                    <ResultCard
+                      key={p.id}
+                      paper={p}
+                      isFav={isFavorite(p)}
+                      onToggleFav={toggleFavorite}
+                      onViewed={addView}
+                      viewedAt={p.viewedAt}
+                      onRemove={() => removeView(p.id)}
                     />
                   ))}
                 </div>

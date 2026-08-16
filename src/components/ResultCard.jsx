@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { copyText, toBibTeX, toGB7714, toRIS } from '../utils/cite.js';
+import { formatTimeAgo } from '../utils/formatTime.js';
 
 function Meta({ paper }) {
   const bits = [];
@@ -23,9 +24,11 @@ const CITE_FORMATS = [
   { key: 'ris', label: 'RIS' },
 ];
 
-export default function ResultCard({ paper, isFav, onToggleFav }) {
+export default function ResultCard({ paper, isFav, onToggleFav, onViewed, viewedAt, onRemove }) {
   const [copied, setCopied] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+
+  const notifyViewed = () => onViewed?.(paper);
 
   async function handleCopy(format) {
     const text = format === 'gb7714' ? toGB7714(paper) : format === 'ris' ? toRIS(paper) : toBibTeX(paper);
@@ -42,10 +45,11 @@ export default function ResultCard({ paper, isFav, onToggleFav }) {
       <div className="card-head">
         <Badge paper={paper} />
         {paper.isOa && <span className="oa-tag">✓ 免费全文</span>}
+        {viewedAt && <span className="viewed-tag">🕘 {formatTimeAgo(viewedAt)}</span>}
       </div>
 
       <h3 className="title">
-        <a href={paper.absUrl || paper.url} target="_blank" rel="noreferrer">
+        <a href={paper.absUrl || paper.url} target="_blank" rel="noreferrer" onClick={notifyViewed}>
           {paper.title}
         </a>
       </h3>
@@ -60,12 +64,12 @@ export default function ResultCard({ paper, isFav, onToggleFav }) {
 
       <div className="actions">
         {paper.url && (
-          <a className="btn btn-primary" href={paper.url} target="_blank" rel="noreferrer">
+          <a className="btn btn-primary" href={paper.url} target="_blank" rel="noreferrer" onClick={notifyViewed}>
             📄 免费全文
           </a>
         )}
         {paper.doi && (
-          <a className="btn" href={`https://doi.org/${paper.doi}`} target="_blank" rel="noreferrer">
+          <a className="btn" href={`https://doi.org/${paper.doi}`} target="_blank" rel="noreferrer" onClick={notifyViewed}>
             DOI
           </a>
         )}
@@ -90,6 +94,11 @@ export default function ResultCard({ paper, isFav, onToggleFav }) {
         >
           {isFav ? '★ 已收藏' : '☆ 收藏'}
         </button>
+        {onRemove && (
+          <button className="btn btn-remove" onClick={onRemove} title="从历史移除">
+            🗑
+          </button>
+        )}
       </div>
     </article>
   );
