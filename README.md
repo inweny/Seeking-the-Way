@@ -32,17 +32,8 @@
   - **Crossref**（[API](https://www.crossref.org/documentation/retrieve-metadata/rest-api/)）：全球期刊元数据注册库
   - **PubMed**（[E-utilities](https://www.ncbi.nlm.nih.gov/books/NBK25501/)）：生物医学文献库，有 PMC 号即全文免费开放
   - **arXiv**（[API](https://info.arxiv.org/help/api/index.html)）：预印本库，全部免费下载
-- **IEEE**（双模式）：已填官方 API Key 时直连 IEEE Xplore Metadata API；未填时自动用 OpenAlex（来源名过滤）+ Semantic Scholar（venue 过滤）组合通道
+  - **IEEE**（组合通道）：通过 OpenAlex（来源名过滤）+ Semantic Scholar（venue 过滤）实现，无需 IEEE API Key
 - 下载辅助：**Sci-Hub**（`src/utils/scihub.js` 可配置镜像列表，仅建议个人学习研究使用）
-
-### 🔑 可选：接入 IEEE Xplore 官方 API（直连）
-
-默认 IEEE 通道使用公开元数据组合（无需任何 Key）。若想直连 IEEE Xplore 官方数据库：
-
-1. 打开 **https://developer.ieee.org** 注册账号，申请一个 **API Key**（免费，需简单说明用途，通常 1~2 个工作日审批）
-2. 在网站中：数据源选择 **「IEEE」** → 下方出现 Key 输入框 → 粘贴 Key → **「💾 保存 Key」**
-3. Key 仅保存在**你的浏览器本地**（localStorage），不会上传或写入代码仓库
-4. 配置后搜索将直连 `ieeexploreapi.ieee.org`；若官方 API 不可用（网络/CORS/Key 失效），会自动回退到公开元数据通道并在状态条提示
 
 ---
 
