@@ -64,6 +64,16 @@ function toPaper(uid, doc) {
 }
 
 /**
+ * 按 PMID 精确获取单篇
+ */
+export async function searchPubMedById(pmid) {
+  const result = await esummary([String(pmid)]);
+  const doc = result[String(pmid)];
+  if (!doc) return { papers: [], total: 0, hasMore: false };
+  return { papers: [toPaper(String(pmid), doc)], total: 1, hasMore: false };
+}
+
+/**
  * 搜索 PubMed
  * @param {string} query 关键词
  * @param {object} opts

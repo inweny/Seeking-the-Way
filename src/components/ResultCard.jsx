@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { copyText, toBibTeX } from '../utils/bibtex.js';
+import { copyText, toBibTeX, toGB7714, toRIS } from '../utils/cite.js';
 
 function Meta({ paper }) {
   const bits = [];
   if (paper.year) bits.push(paper.year);
   if (paper.venue) bits.push(paper.venue);
-  if (paper.source === 'OpenAlex' && paper.citedBy > 0) bits.push(`被引 ${paper.citedBy}`);
+  if (paper.source !== 'PubMed' && paper.citedBy > 0) bits.push(`被引 ${paper.citedBy}`);
   return bits.length ? <div className="meta">{bits.join(' · ')}</div> : null;
 }
 
@@ -17,11 +17,20 @@ function Badge({ paper }) {
   );
 }
 
+const CITE_FORMATS = [
+  { key: 'bibtex', label: 'BibTeX' },
+  { key: 'gb7714', label: 'GB/T 7714' },
+  { key: 'ris', label: 'RIS' },
+];
+
 export default function ResultCard({ paper, isFav, onToggleFav }) {
   const [copied, setCopied] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
-  async function handleCopyBib() {
-    const ok = await copyText(toBibTeX(paper));
+  async function handleCopy(format) {
+    const text = format === 'gb7714' ? toGB7714(paper) : format === 'ris' ? toRIS(paper) : toBibTeX(paper);
+    const ok = await copyText(text);
+    setMenuOpen(false);
     if (ok) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
@@ -60,9 +69,20 @@ export default function ResultCard({ paper, isFav, onToggleFav }) {
             DOI
           </a>
         )}
-        <button className="btn" onClick={handleCopyBib}>
-          {copied ? '✅ 已复制' : '📋 BibTeX'}
-        </button>
+        <div className="cite-wrap">
+          <button className="btn" onClick={() => setMenuOpen((v) => !v)}>
+            {copied ? '✅ 已复制' : '📋 引用'}
+          </button>
+          {menuOpen && (
+            <div className="cite-menu">
+              {CITE_FORMATS.map((f) => (
+                <button key={f.key} className="cite-item" onClick={() => handleCopy(f.key)}>
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         <button
           className={`btn btn-fav ${isFav ? 'active' : ''}`}
           onClick={() => onToggleFav(paper)}

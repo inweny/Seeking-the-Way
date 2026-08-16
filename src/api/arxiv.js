@@ -80,6 +80,21 @@ function toPaper(entry) {
 }
 
 /**
+ * 按 arXiv 编号精确获取单篇（如 2401.00001 或 2401.00001v2）
+ */
+export async function searchArxivById(arxivId) {
+  const params = new URLSearchParams();
+  params.set('id_list', arxivId);
+  params.set('max_results', '1');
+
+  const xml = await fetchAny(params.toString());
+  const doc = parseXml(xml);
+  if (doc.querySelector('parsererror')) throw new Error('arXiv 返回的数据无法解析');
+  const entries = [...doc.querySelectorAll('entry')];
+  return { papers: entries.map(toPaper), total: entries.length, hasMore: false };
+}
+
+/**
  * 搜索 arXiv
  * @param {string} query 关键词
  * @param {object} opts

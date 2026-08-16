@@ -48,6 +48,21 @@ function toPaper(item) {
 }
 
 /**
+ * 按 DOI 精确获取单篇（Crossref works/{doi}）
+ */
+export async function searchCrossrefByDoi(doi) {
+  const res = await fetchWithTimeout(
+    `https://api.crossref.org/works/${encodeURIComponent(doi)}?mailto=${encodeURIComponent(MAILTO)}`,
+    TIMEOUT,
+  );
+  if (res.status === 404) return { papers: [], total: 0, hasMore: false };
+  if (!res.ok) throw new Error(`Crossref 请求失败（HTTP ${res.status}）`);
+  const data = await res.json();
+  const item = data.message;
+  return { papers: item ? [toPaper(item)] : [], total: item ? 1 : 0, hasMore: false };
+}
+
+/**
  * 搜索 Crossref
  * @param {string} query 关键词
  * @param {object} opts

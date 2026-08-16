@@ -44,6 +44,25 @@ function toPaper(work) {
 }
 
 /**
+ * 按 DOI 精确获取单篇（OpenAlex filter=doi）
+ */
+export async function searchOpenAlexByDoi(doi) {
+  const params = new URLSearchParams();
+  params.set('filter', `doi:${doi}`);
+  params.set('per-page', '1');
+  params.set('mailto', MAILTO);
+
+  const res = await fetchWithTimeout(`${BASE}?${params.toString()}`, TIMEOUT);
+  if (!res.ok) throw new Error(`OpenAlex 请求失败（HTTP ${res.status}）`);
+  const data = await res.json();
+  return {
+    papers: (data.results || []).map(toPaper),
+    total: data.meta?.count ?? 0,
+    hasMore: false,
+  };
+}
+
+/**
  * 搜索 OpenAlex
  * @param {string} query 关键词
  * @param {object} opts

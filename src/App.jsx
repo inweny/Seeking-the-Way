@@ -1,7 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
-import { SOURCES, SOURCE_META, ALL_SOURCES, runSource, mergeAppend } from './api/index.js';
+import {
+  SOURCES,
+  SOURCE_META,
+  ALL_SOURCES,
+  runSource,
+  mergeAppend,
+  detectIdentifier,
+  fetchByIdentifier,
+} from './api/index.js';
 import ResultCard from './components/ResultCard.jsx';
 import { useFavorites } from './hooks/useFavorites.js';
+import { useSearchHistory } from './hooks/useSearchHistory.js';
+import { useTheme } from './hooks/useTheme.js';
+import { suggestEnglish, HOT_KEYWORDS } from './data/keywords.js';
+import { exportPapers } from './utils/cite.js';
 
 const SORTS = [
   { value: 'relevance', label: '相关度' },
@@ -9,38 +21,62 @@ const SORTS = [
   { value: 'citations', label: '被引最多' },
 ];
 
+const IDENT_LABEL = { doi: 'DOI', pmid: 'PMID', arxiv: 'arXiv 编号' };
+
 export default function App() {
   const { favorites, isFavorite, toggleFavorite } = useFavorites();
+  const { history, addHistory, removeHistory, clearHistory } = useSearchHistory();
+  const [theme, setTheme] = useTheme();
 
   const [query, setQuery] = useState('');
-  const [submitted, setSubmitted] = useState(''); // 已执行搜索的关键词
+  const [submitted, setSubmitted] = useState(''); // 已执行的检索词
+  const [mode, setMode] = useState('keywords'); // keywords | identifier
   const [source, setSource] = useState('all');
   const [oaOnly, setOaOnly] = useState(true);
   const [sort, setSort] = useState('relevance');
+  const [autoSearch, setAutoSearch] = useState(false);
   const [tab, setTab] = useState('results'); // results | favorites
 
   // 流式结果：按到达顺序增量合并（谁先加载出来先显示谁）
   const [papers, setPapers] = useState([]);
   const [total, setTotal] = useState(0);
-  // 每个源的实时状态：{ source: { state: 'loading'|'done'|'error', count?, error? } }
+  // 每个源的实时状态：{ source: { state, count?, error?, fromCache?, note? } }
   const [status, setStatus] = useState({});
-  const [pages, setPages] = useState({}); // 每个源已加载到第几页
-  const [hasMore, setHasMore] = useState({}); // 每个源是否还有下一页
+  const [pages, setPages] = useState({});
+  const [hasMore, setHasMore] = useState({});
   const [loading, setLoading] = useState(false);
 
-  // 竞态保护：每次搜索递增 runId，旧请求的回调一律忽略
+  // 竞态保护
   const runIdRef = useRef(0);
   const pendingRef = useRef(0);
 
+  const enSuggestions = suggestEnglish(query);
+  const identOfQuery = query.trim() ? detectIdentifier(query) : null;
+
   function activeSources() {
+    if (mode === 'identifier') return ['id'];
     return source === 'all' ? ALL_SOURCES : [source];
   }
 
-  // 搜索：所有选中的源并行发起，各自独立完成/失败
+  // 输入即搜（防抖 600ms，可选开关）
+  useEffect(() => {
+    if (!autoSearch) return undefined;
+    const t = setTimeout(() => {
+      const q = query.trim();
+      if (q && q !== submitted) {
+        addHistory(q);
+        setSubmitted(q);
+      }
+    }, 600);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, autoSearch, submitted]);
+
+  // 主搜索：并行调度所有源，谁先到先显示
   useEffect(() => {
     if (!submitted) return;
     const runId = ++runIdRef.current;
-    const sources = source === 'all' ? ALL_SOURCES : [source];
+    const detected = detectIdentifier(submitted);
 
     setPapers([]);
     setTotal(0);
@@ -48,8 +84,36 @@ export default function App() {
     setHasMore({});
     setStatus({});
     setLoading(true);
-    pendingRef.current = sources.length;
 
+    // ---- 编号直达（DOI / PMID / arXiv）----
+    if (detected) {
+      setMode('identifier');
+      pendingRef.current = 1;
+      setStatus({ id: { state: 'loading' } });
+      fetchByIdentifier(detected.type, detected.value)
+        .then((r) => {
+          if (runIdRef.current !== runId) return;
+          setPapers(r.papers);
+          setTotal(r.total);
+          const note = r.errors?.length ? `（部分源失败：${r.errors.join('；')}）` : '';
+          setStatus({ id: { state: 'done', count: r.papers.length, note } });
+        })
+        .catch((err) => {
+          if (runIdRef.current !== runId) return;
+          setStatus({ id: { state: 'error', error: err.message } });
+        })
+        .finally(() => {
+          if (runIdRef.current !== runId) return;
+          pendingRef.current -= 1;
+          if (pendingRef.current <= 0) setLoading(false);
+        });
+      return;
+    }
+
+    // ---- 关键词多源并行 ----
+    setMode('keywords');
+    const sources = source === 'all' ? ALL_SOURCES : [source];
+    pendingRef.current = sources.length;
     sources.forEach((s) => {
       setStatus((prev) => ({ ...prev, [s]: { state: 'loading' } }));
       runSource(s, submitted, { oaOnly, sort, page: 1 })
@@ -59,7 +123,10 @@ export default function App() {
           setTotal((t) => t + (r.total || 0));
           setPages((prev) => ({ ...prev, [s]: 1 }));
           setHasMore((prev) => ({ ...prev, [s]: !!r.hasMore }));
-          setStatus((prev) => ({ ...prev, [s]: { state: 'done', count: r.papers.length } }));
+          setStatus((prev) => ({
+            ...prev,
+            [s]: { state: 'done', count: r.papers.length, fromCache: !!r.fromCache },
+          }));
         })
         .catch((err) => {
           if (runIdRef.current !== runId) return;
@@ -77,7 +144,14 @@ export default function App() {
     e.preventDefault();
     const q = query.trim();
     if (!q) return;
+    addHistory(q);
     setSubmitted(q);
+  }
+
+  function searchTerm(term) {
+    setQuery(term);
+    addHistory(term);
+    setSubmitted(term);
   }
 
   async function loadMore() {
@@ -112,7 +186,6 @@ export default function App() {
   const favCount = favorites.length;
   const sources = activeSources();
   const allSettled = sources.every((s) => status[s] && status[s].state !== 'loading');
-  const someError = sources.some((s) => status[s]?.state === 'error');
 
   return (
     <div className="app">
@@ -125,14 +198,23 @@ export default function App() {
               <p>聚合五个免费数据源的论文检索</p>
             </div>
           </div>
-          <nav className="tabs">
-            <button className={`tab ${tab === 'results' ? 'active' : ''}`} onClick={() => setTab('results')}>
-              搜索结果
+          <div className="header-right">
+            <button
+              className="btn theme-toggle"
+              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+              title={theme === 'dark' ? '切换到浅色模式' : '切换到深色模式'}
+            >
+              {theme === 'dark' ? '☀️' : '🌙'}
             </button>
-            <button className={`tab ${tab === 'favorites' ? 'active' : ''}`} onClick={() => setTab('favorites')}>
-              收藏夹{favCount > 0 ? ` (${favCount})` : ''}
-            </button>
-          </nav>
+            <nav className="tabs">
+              <button className={`tab ${tab === 'results' ? 'active' : ''}`} onClick={() => setTab('results')}>
+                搜索结果
+              </button>
+              <button className={`tab ${tab === 'favorites' ? 'active' : ''}`} onClick={() => setTab('favorites')}>
+                收藏夹{favCount > 0 ? ` (${favCount})` : ''}
+              </button>
+            </nav>
+          </div>
         </div>
       </header>
 
@@ -144,13 +226,30 @@ export default function App() {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="输入关键词，例如：large language model / 图神经网络 / CRISPR…"
+              placeholder="关键词，或直接粘贴 DOI / PMID / arXiv 编号…"
               autoFocus
             />
             <button className="btn btn-search" type="submit" disabled={loading && papers.length === 0}>
               {loading && papers.length === 0 ? '检索中…' : '🔍 搜索'}
             </button>
           </div>
+
+          {identOfQuery && (
+            <div className="hint-row ident-hint">
+              🔎 已识别为 <strong>{IDENT_LABEL[identOfQuery.type]}</strong> 编号，将精确查找对应论文
+            </div>
+          )}
+
+          {enSuggestions.length > 0 && (
+            <div className="hint-row">
+              <span className="hint-label">💡 建议用英文检索：</span>
+              {enSuggestions.map((en) => (
+                <button key={en} type="button" className="chip" onClick={() => searchTerm(en)}>
+                  {en}
+                </button>
+              ))}
+            </div>
+          )}
 
           <div className="filters">
             <label className="filter">
@@ -175,19 +274,49 @@ export default function App() {
               <input type="checkbox" checked={oaOnly} onChange={(e) => setOaOnly(e.target.checked)} />
               只看免费全文
             </label>
+
+            <label className="filter checkbox">
+              <input type="checkbox" checked={autoSearch} onChange={(e) => setAutoSearch(e.target.checked)} />
+              输入即搜
+            </label>
           </div>
         </form>
+
+        {history.length > 0 && (
+          <div className="history-row">
+            <span className="hint-label">🕘 最近搜索：</span>
+            {history.map((h) => (
+              <span key={h} className="chip" onClick={() => searchTerm(h)} title="点击重新搜索">
+                {h.length > 20 ? `${h.slice(0, 20)}…` : h}
+                <span
+                  className="chip-x"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    removeHistory(h);
+                  }}
+                >
+                  ×
+                </span>
+              </span>
+            ))}
+            <button type="button" className="chip-link" onClick={clearHistory}>清空</button>
+          </div>
+        )}
 
         {submitted && (
           <div className="src-status">
             {sources.map((s) => {
               const st = status[s];
-              const meta = SOURCE_META[s];
+              const meta = SOURCE_META[s] || { label: s === 'id' ? '编号直达' : s };
               return (
                 <span key={s} className={`src-chip ${st?.state || ''}`}>
                   {meta.label}
                   {st?.state === 'loading' && <span className="src-loading"> ⏳ 检索中…</span>}
-                  {st?.state === 'done' && <span className="src-done"> ✓ {st.count} 篇</span>}
+                  {st?.state === 'done' && (
+                    <span className="src-done">
+                      {' '}✓ {st.count} 篇{st.fromCache ? ' ⚡缓存' : ''}{st.note ? ` ${st.note}` : ''}
+                    </span>
+                  )}
                   {st?.state === 'error' && <span className="src-error"> ✗ {st.error}</span>}
                 </span>
               );
@@ -200,7 +329,8 @@ export default function App() {
           <section>
             {submitted && allSettled && papers.length > 0 && (
               <p className="count-line">
-                已显示 <strong>{papers.length}</strong> 篇（各源匹配总数约 <strong>{total.toLocaleString()}</strong>）
+                已显示 <strong>{papers.length}</strong> 篇
+                {mode === 'keywords' && <>（各源匹配总数约 <strong>{total.toLocaleString()}</strong>）</>}
               </p>
             )}
 
@@ -214,16 +344,20 @@ export default function App() {
             {submitted && allSettled && papers.length === 0 && (
               <div className="empty">
                 <p>没有找到结果，试试换个关键词，或关闭「只看免费全文」筛选。</p>
-                {someError && <p className="hint">部分数据源不可用（见上方状态条），可切换数据源重试。</p>}
               </div>
             )}
 
             {!submitted && !loading && (
               <div className="empty">
-                <p>👆 输入关键词开始检索。</p>
+                <p>👆 输入关键词开始检索，或直接粘贴 DOI / PMID / arXiv 编号精确查找。</p>
+                <div className="hot-row">
+                  <span className="hint-label">🔥 热门：</span>
+                  {HOT_KEYWORDS.map((k) => (
+                    <button key={k} type="button" className="chip" onClick={() => searchTerm(k)}>{k}</button>
+                  ))}
+                </div>
                 <p className="hint">
-                  数据来自 OpenAlex、Semantic Scholar、Crossref、PubMed、arXiv 五个免费公开接口，无需登录。
-                  全部并行检索、先到先显示；其中 OpenAlex 与 Semantic Scholar 国内访问较稳定。
+                  数据来自 OpenAlex、Semantic Scholar、Crossref、PubMed、arXiv 五个免费公开接口，多源并行、先到先显示；重复搜索自动走本地缓存秒开。
                 </p>
               </div>
             )}
@@ -256,7 +390,20 @@ export default function App() {
               </div>
             ) : (
               <>
-                <p className="count-line">共收藏 <strong>{favCount}</strong> 篇论文</p>
+                <div className="fav-tools">
+                  <p className="count-line">共收藏 <strong>{favCount}</strong> 篇论文</p>
+                  <div className="fav-btns">
+                    <button className="btn" onClick={() => exportPapers(favorites, 'bibtex', 'paper-finder-favorites')}>
+                      ⬇ 导出 BibTeX
+                    </button>
+                    <button className="btn" onClick={() => exportPapers(favorites, 'gb7714', 'paper-finder-favorites')}>
+                      ⬇ 导出 GB/T 7714
+                    </button>
+                    <button className="btn" onClick={() => exportPapers(favorites, 'ris', 'paper-finder-favorites')}>
+                      ⬇ 导出 RIS
+                    </button>
+                  </div>
+                </div>
                 <div className="results">
                   {favorites.map((p) => (
                     <ResultCard
@@ -283,7 +430,7 @@ export default function App() {
           （均为免费公开接口，无需密钥）
         </p>
         <p className="hint">
-          多源并行、先到先显示，每个源带超时保护；收藏夹仅保存在本浏览器；「免费全文」指各数据源标记为开放获取（OA）的论文，实际下载请以目标网站为准。
+          多源并行、先到先显示，结果 10 分钟本地缓存；收藏夹仅保存在本浏览器；「免费全文」指各数据源标记为开放获取（OA）的论文，实际下载请以目标网站为准。
         </p>
       </footer>
     </div>

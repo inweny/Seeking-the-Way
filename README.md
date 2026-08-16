@@ -8,8 +8,13 @@
 - ⚡ 谁先加载出来就先显示谁：结果按到达顺序增量渲染，最快的源 1~3 秒出结果，单个源失败不影响其他源
 - 🆓 「只看免费全文」开关（只显示开放获取 OA 论文）
 - 📑 排序：相关度 / 最新发布 / 被引最多（源内生效）
-- ⭐ 收藏夹（保存在浏览器本地，无需注册账号）
-- 📋 一键复制 BibTeX 引用
+- 📋 引用导出：BibTeX / **GB/T 7714（中文论文标准）** / RIS 三种格式一键复制
+- 📦 收藏夹批量导出：一键下载全部收藏为 `.bib` / `.txt` / `.ris` 文件
+- 🔢 编号直达：直接粘贴 **DOI / PMID / arXiv 编号** 精确定位单篇论文
+- 🕘 搜索体验：最近搜索历史（可单个删除/清空）、热门关键词、可选「输入即搜」（防抖自动搜索）
+- 💡 中英关键词提示：输入中文自动建议对应英文检索词
+- ⚡ 结果缓存：10 分钟内重复搜索直接命中本地缓存秒开，减少 API 调用与限流风险
+- 🌙 深色模式：跟随系统自动切换，也可手动切换（记忆偏好）
 - 🕒 所有请求带超时保护（最坏约 8 秒出结果，绝不无限转圈）
 - 📱 响应式设计，手机可用
 
@@ -123,6 +128,8 @@ paper-finder/
 │   ├── styles.css          # 全局样式
 │   ├── api/
 │   │   ├── fetch.js        # 带超时的 fetch（防挂起）
+│   │   ├── cache.js        # 搜索结果本地缓存（10 分钟 TTL，近似 LRU）
+│   │   ├── identifier.js   # DOI/PMID/arXiv 编号识别与直达查询
 │   │   ├── openalex.js     # OpenAlex 数据源
 │   │   ├── semanticscholar.js # Semantic Scholar 数据源（国内友好）
 │   │   ├── crossref.js     # Crossref 数据源
@@ -130,11 +137,15 @@ paper-finder/
 │   │   ├── arxiv.js        # arXiv 数据源（多端点并行抢答 + 可配置镜像）
 │   │   └── index.js        # 单源调度 runSource + 跨源去重 mergeAppend
 │   ├── components/
-│   │   └── ResultCard.jsx  # 结果卡片（收藏/BibTeX/全文链接）
+│   │   └── ResultCard.jsx  # 结果卡片（收藏/多格式引用/全文链接）
 │   ├── hooks/
-│   │   └── useFavorites.js # localStorage 收藏夹
+│   │   ├── useFavorites.js     # localStorage 收藏夹
+│   │   ├── useSearchHistory.js # 搜索历史
+│   │   └── useTheme.js         # 深色模式（跟随系统+手动）
+│   ├── data/
+│   │   └── keywords.js     # 中英关键词词典 + 热门词
 │   └── utils/
-│       └── bibtex.js       # BibTeX 生成 + 剪贴板
+│       └── cite.js         # BibTeX / GB/T 7714 / RIS + 批量导出文件
 ```
 
 ## 📜 数据来源与版权
