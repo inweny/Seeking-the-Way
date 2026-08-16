@@ -392,9 +392,6 @@ export default function App() {
                     <button key={k} type="button" className="chip" onClick={() => searchTerm(k)}>{k}</button>
                   ))}
                 </div>
-                <p className="hint">
-                  数据来自 OpenAlex、Semantic Scholar、Crossref、PubMed、arXiv、IEEE 六个免费通道，多源并行、先到先显示；重复搜索自动走本地缓存秒开。
-                </p>
               </div>
             )}
 
