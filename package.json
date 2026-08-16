@@ -1,0 +1,20 @@
+{
+  "name": "paper-finder",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "在线论文检索工具：聚合 OpenAlex 与 arXiv 免费公开数据源，支持只看免费全文、排序筛选、本地收藏夹、BibTeX 引用导出",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^5.4.11"
+  }
+}

@@ -1,0 +1,147 @@
+# 📚 PaperFinder — 在线论文检索工具
+
+聚合 **OpenAlex**、**Semantic Scholar**、**Crossref**、**PubMed**、**arXiv** 五个免费公开数据源，帮你在网上查找**可免费下载全文**的学术论文。五个数据源**并行检索、谁先返回就先显示谁**，针对国内网络做了加速优化。
+
+## ✨ 功能
+
+- 🔍 全领域论文搜索（关键词即可），五源并行、跨源自动去重
+- ⚡ 谁先加载出来就先显示谁：结果按到达顺序增量渲染，最快的源 1~3 秒出结果，单个源失败不影响其他源
+- 🆓 「只看免费全文」开关（只显示开放获取 OA 论文）
+- 📑 排序：相关度 / 最新发布 / 被引最多（源内生效）
+- ⭐ 收藏夹（保存在浏览器本地，无需注册账号）
+- 📋 一键复制 BibTeX 引用
+- 🕒 所有请求带超时保护（最坏约 8 秒出结果，绝不无限转圈）
+- 📱 响应式设计，手机可用
+
+## 🧰 技术栈
+
+- React 18 + Vite 5
+- 纯前端，**无后端、无数据库、无 API Key**
+- 数据接口（均为免费公开接口，浏览器直连）：
+  - **OpenAlex**（[API](https://developers.openalex.org)）：开放学术元数据，`open_access.is_oa` 标记 OA
+  - **Semantic Scholar**（[API](https://www.semanticscholar.org/product/api)）：AI 学术搜索，收录 arXiv 预印本与各大出版社论文，`openAccessPdf` 提供免费全文，国内访问稳定
+  - **Crossref**（[API](https://www.crossref.org/documentation/retrieve-metadata/rest-api/)）：全球期刊元数据注册库
+  - **PubMed**（[E-utilities](https://www.ncbi.nlm.nih.gov/books/NBK25501/)）：生物医学文献库，有 PMC 号即全文免费开放
+  - **arXiv**（[API](https://info.arxiv.org/help/api/index.html)）：预印本库，全部免费下载
+
+---
+
+## 🚀 本地运行
+
+需要先安装 **Node.js 18+**（[下载地址](https://nodejs.org/zh-cn)）。
+
+```bash
+# 1. 进入项目目录
+cd paper-finder
+
+# 2. 安装依赖（首次运行）
+npm install
+
+# 3. 启动本地开发服务器
+npm run dev
+# 浏览器打开终端里显示的地址（通常是 http://localhost:5173）
+```
+
+## 🏗️ 构建生产版本
+
+```bash
+npm run build
+```
+
+产物在 `dist/` 目录，是纯静态文件（HTML/CSS/JS），可以放到任何静态服务器上。
+
+---
+
+## 🌐 在线使用需要准备什么？
+
+### 1. 必备工具（一次性准备）
+
+| 工具 | 用途 | 说明 |
+|---|---|---|
+| **Node.js 18+** | 本地构建 | 只需在你自己电脑上构建一次，服务器不需要 |
+| **Git** | 代码版本管理、上传到托管平台 | [下载地址](https://git-scm.com/downloads)，安装时一路默认即可 |
+| **GitHub 账号** | 存放代码仓库，供托管平台自动部署 | 免费注册 [github.com](https://github.com) |
+
+### 2. 选择托管平台（三选一，全部免费）
+
+| 平台 | 难度 | 特点 |
+|---|---|---|
+| **Vercel**（推荐） | ⭐ 最简单 | 连接 GitHub 仓库后自动构建部署，自带 HTTPS 和全球 CDN |
+| **Netlify** | ⭐ 简单 | 与 Vercel 类似，拖拽 `dist/` 文件夹即可部署 |
+| **GitHub Pages** | ⭐⭐ 中等 | 免费且稳定，本项目已配置相对路径 `base: './'`，可直接用 |
+
+> 本项目是纯静态站点、无后端，**不需要服务器、不需要数据库**，
+> 所以以上任何一个免费静态托管都够用，**费用为 0**。
+
+### 3. 部署步骤（以 Vercel 为例）
+
+```bash
+# 1. 初始化 Git 并推送到 GitHub
+cd paper-finder
+git init
+git add .
+git commit -m "init paper-finder"
+# 在 GitHub 网页上新建一个仓库，然后：
+git remote add origin https://github.com/<你的用户名>/paper-finder.git
+git push -u origin main
+```
+
+2. 打开 [vercel.com](https://vercel.com) → 用 GitHub 登录 → **Add New Project** → 选择刚推送的仓库
+3. Vercel 会自动识别 Vite 项目（构建命令 `npm run build`，输出目录 `dist`），点 **Deploy**
+4. 几十秒后你就获得一个 `https://xxxx.vercel.app` 的在线网址 ✅
+
+以后每次 `git push`，Vercel 会自动重新部署，无需手动操作。
+
+### 4. 可选：绑定自己的域名
+
+- 购买域名：阿里云 / 腾讯云 / Namecheap / Cloudflare 等（约 ¥30–100/年）
+- 在 Vercel 项目设置 → **Domains** 里添加域名，按提示配置 DNS 解析
+- ⚠️ 注意：如果域名托管在国内服务器/需备案，需先完成 **ICP 备案**；
+  使用 Vercel 的海外节点则通常不需要备案（但国内访问速度可能一般）
+
+### 5. 上线前的注意事项
+
+- **多源并行、先到先显示**：搜索时五个数据源同时发起请求，谁先返回结果就先显示谁，顶部状态条实时显示每个源的状态（检索中 / 完成 N 篇 / 失败原因）。每个源都带独立超时，最坏约 8 秒内必有结果，绝不会一直转圈。
+- **国内访问加速**：OpenAlex 与 Semantic Scholar 国内访问较稳定，且都收录了 arXiv 预印本；直连 arXiv（export.arxiv.org）国内经常超时，属于正常现象——arXiv 挂了只会显示在状态条里，不影响其他源的结果。
+- **自定义 arXiv 镜像**：如果你有验证过可用的国内 arXiv 镜像（**必须提供 `/api/query` 检索接口**，只镜像 PDF 的不行），把它填进 `src/api/arxiv.js` 顶部的 `MIRRORS` 数组即可，会与官方端点并行抢答、谁快用谁。
+- **Crossref / PubMed 的「只看免费全文」**：Crossref 依赖其登记的 link/license 字段判断 OA（部分期刊未登记会被过滤，属正常）；PubMed 用服务端 `free full text[sb]` 过滤，有 PMC 号即视为免费全文。
+- **Semantic Scholar 限流**：未注册约 100 次请求/5 分钟，个人使用足够；若提示 429 稍等即可。注册免费 Key 后填进 `src/api/semanticscholar.js` 的 `API_KEY` 可提升到 1000 次/5 分钟。
+- **OpenAlex 建议配置真实邮箱**：把 `src/api/openalex.js` 里的 `MAILTO` 改成你自己的邮箱，可进入更高优先级的请求池，检索更快。
+- **收藏夹是浏览器本地的**：换设备/清缓存会丢失。若以后想云同步收藏（多设备共享），需要加后端，最简单的是接入 [Supabase](https://supabase.com)（免费额度足够个人使用）。
+
+---
+
+## 📂 项目结构
+
+```
+paper-finder/
+├── index.html              # 页面入口
+├── vite.config.js          # Vite 配置（已设置相对路径 base）
+├── src/
+│   ├── main.jsx            # React 挂载入口
+│   ├── App.jsx             # 主界面（搜索/筛选/收藏夹）
+│   ├── styles.css          # 全局样式
+│   ├── api/
+│   │   ├── fetch.js        # 带超时的 fetch（防挂起）
+│   │   ├── openalex.js     # OpenAlex 数据源
+│   │   ├── semanticscholar.js # Semantic Scholar 数据源（国内友好）
+│   │   ├── crossref.js     # Crossref 数据源
+│   │   ├── pubmed.js       # PubMed 数据源（NCBI E-utilities）
+│   │   ├── arxiv.js        # arXiv 数据源（多端点并行抢答 + 可配置镜像）
+│   │   └── index.js        # 单源调度 runSource + 跨源去重 mergeAppend
+│   ├── components/
+│   │   └── ResultCard.jsx  # 结果卡片（收藏/BibTeX/全文链接）
+│   ├── hooks/
+│   │   └── useFavorites.js # localStorage 收藏夹
+│   └── utils/
+│       └── bibtex.js       # BibTeX 生成 + 剪贴板
+```
+
+## 📜 数据来源与版权
+
+- [OpenAlex API](https://developers.openalex.org)：开放学术元数据，`open_access.is_oa` 标记论文是否开放获取
+- [Semantic Scholar API](https://www.semanticscholar.org/product/api)：AI 学术搜索引擎，收录 arXiv 预印本与各大出版社论文，`openAccessPdf` 提供免费全文
+- [Crossref REST API](https://www.crossref.org/documentation/retrieve-metadata/rest-api/)：全球期刊元数据注册库，含 DOI 与 OA 链接信息
+- [PubMed E-utilities](https://www.ncbi.nlm.nih.gov/books/NBK25501/)：生物医学文献库，PMC 全文免费开放
+- [arXiv API](https://info.arxiv.org/help/api/index.html)：预印本库，全部免费下载
+- 「免费全文」指数据源标记为开放获取（OA）的论文；实际能否下载以目标网站为准，请遵守各出版商版权规定
