@@ -148,4 +148,14 @@ paper-finder/
 - [Crossref REST API](https://www.crossref.org/documentation/retrieve-metadata/rest-api/)：全球期刊元数据注册库，含 DOI 与 OA 链接信息
 - [PubMed E-utilities](https://www.ncbi.nlm.nih.gov/books/NBK25501/)：生物医学文献库，PMC 全文免费开放
 - [arXiv API](https://info.arxiv.org/help/api/index.html)：预印本库，全部免费下载
+- **IEEE 通道**：通过 OpenAlex / Semantic Scholar 的公开元数据过滤实现，不直接访问 IEEE Xplore 站内内容
 - 「免费全文」指数据源标记为开放获取（OA）的论文；实际能否下载以目标网站为准，请遵守各出版商版权规定
+
+### ⚠️ Sci-Hub 版权与合规说明
+
+- **Sci-Hub 在多数国家/地区存在版权争议**，本工具仅提供跳转链接，不存储、不传播任何论文文件；
+- 请**仅用于个人学习与研究**，并在下载前确认：
+  1. 优先使用合法渠道：作者主页、机构订阅、arXiv 预印本、OA 仓储（本工具的「免费全文」按钮即为此设计）；
+  2. 论文用于个人学习、研究、课堂教学等合理使用场景；
+  3. 遵守你所在国家/地区的法律法规与出版商的版权政策；
+- 若你所在地区不允许使用 Sci-Hub，请勿使用该功能；开发者也建议在部署公开版本时**考虑移除该按钮**（删除 `src/components/ResultCard.jsx` 中的 Sci-Hub 相关代码即可）。
