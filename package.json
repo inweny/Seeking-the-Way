@@ -3,10 +3,11 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "在线论文检索工具：聚合 OpenAlex 与 arXiv 免费公开数据源，支持只看免费全文、排序筛选、本地收藏夹、BibTeX 引用导出",
+  "description": "在线论文检索工具：聚合 OpenAlex、Semantic Scholar、Crossref、PubMed、arXiv 五个免费数据源，多源并行先到先显示，支持只看免费全文、收藏夹、多格式引用导出",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:single": "vite build --config vite.singlefile.config.js",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -15,6 +16,7 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.4",
-    "vite": "^5.4.11"
+    "vite": "^5.4.11",
+    "vite-plugin-singlefile": "^2.3.3"
   }
 }
