@@ -9,6 +9,7 @@ import {
   fetchByIdentifier,
 } from './api/index.js';
 import ResultCard from './components/ResultCard.jsx';
+import PixelCola from './components/PixelCola.jsx';
 import { useFavorites } from './hooks/useFavorites.js';
 import { useSearchHistory } from './hooks/useSearchHistory.js';
 import { useTheme } from './hooks/useTheme.js';
@@ -192,7 +193,9 @@ export default function App() {
       <header className="header">
         <div className="header-inner">
           <div className="brand">
-            <span className="logo">📚</span>
+            <span className="logo">
+              <PixelCola size={36} />
+            </span>
             <div>
               <h1>PaperFinder</h1>
               <p>聚合五个免费数据源的论文检索</p>
