@@ -132,3 +132,26 @@ export function exportPapers(papers, format, filename) {
   const mime = format === 'ris' ? 'application/x-research-info-systems' : 'text/plain';
   downloadTextFile(`${filename || 'papers'}.${ext}`, text, mime);
 }
+
+/* ---------------- 自动引用复制 ---------------- */
+
+/** 完整信息文本（通用格式，适合直接粘贴进笔记/Word） */
+export function toPlainCite(paper) {
+  const lines = [];
+  if (paper.title) lines.push(`标题：${paper.title}`);
+  if (paper.authors?.length) lines.push(`作者：${paper.authors.join(', ')}`);
+  if (paper.venue) lines.push(`来源：${paper.venue}`);
+  if (paper.year) lines.push(`年份：${paper.year}`);
+  if (paper.doi) lines.push(`DOI：${paper.doi}`);
+  const url = paper.url || paper.absUrl;
+  if (url) lines.push(`链接：${url}`);
+  return lines.join('\n');
+}
+
+/** 按格式生成引用文本 */
+export function buildCiteText(paper, format = 'gb7714') {
+  if (format === 'bibtex') return toBibTeX(paper);
+  if (format === 'ris') return toRIS(paper);
+  if (format === 'plain') return toPlainCite(paper);
+  return toGB7714(paper);
+}

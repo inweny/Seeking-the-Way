@@ -10,12 +10,15 @@ import {
 } from './api/index.js';
 import ResultCard from './components/ResultCard.jsx';
 import PixelCola from './components/PixelCola.jsx';
+import CopyHintModal from './components/CopyHintModal.jsx';
+import SettingsModal from './components/SettingsModal.jsx';
 import { useFavorites } from './hooks/useFavorites.js';
 import { useSearchHistory } from './hooks/useSearchHistory.js';
 import { useViewHistory } from './hooks/useViewHistory.js';
+import { useAutoCite } from './hooks/useAutoCite.js';
 import { useTheme } from './hooks/useTheme.js';
 import { suggestEnglish, HOT_KEYWORDS } from './data/keywords.js';
-import { exportPapers } from './utils/cite.js';
+import { exportPapers, buildCiteText, copyText } from './utils/cite.js';
 
 const SORTS = [
   { value: 'relevance', label: '相关度' },
@@ -29,7 +32,12 @@ export default function App() {
   const { favorites, isFavorite, toggleFavorite } = useFavorites();
   const { history, addHistory, removeHistory, clearHistory } = useSearchHistory();
   const { history: viewHistory, addView, removeView, clearViews } = useViewHistory();
+  const { settings: autoCite, updateSettings: updateAutoCite } = useAutoCite();
   const [theme, setTheme] = useTheme();
+
+  // 自动引用复制：复制提示弹窗 + 设置弹窗
+  const [hintModal, setHintModal] = useState(null); // { text, formatLabel }
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const [query, setQuery] = useState('');
   const [submitted, setSubmitted] = useState(''); // 已执行的检索词
@@ -157,6 +165,19 @@ export default function App() {
     setSubmitted(term);
   }
 
+  // 用户点开文献（标题/全文/DOI/Sci-Hub）：
+  // 1. 记录浏览历史 2. 自动复制引用信息 3. 弹窗提示（可设为不再提示）
+  function handleViewed(paper) {
+    addView(paper);
+    if (!autoCite.enabled) return;
+    const text = buildCiteText(paper, autoCite.format);
+    copyText(text).then((ok) => {
+      if (!ok || !autoCite.hint) return;
+      const labels = { gb7714: 'GB/T 7714', bibtex: 'BibTeX', ris: 'RIS', plain: '完整信息' };
+      setHintModal({ text, formatLabel: labels[autoCite.format] || autoCite.format });
+    });
+  }
+
   async function loadMore() {
     const runId = runIdRef.current;
     const sources = activeSources().filter((s) => hasMore[s]);
@@ -204,6 +225,13 @@ export default function App() {
             </div>
           </div>
           <div className="header-right">
+            <button
+              className="btn theme-toggle"
+              onClick={() => setSettingsOpen(true)}
+              title="设置"
+            >
+              ⚙️
+            </button>
             <button
               className="btn theme-toggle"
               onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
@@ -377,7 +405,7 @@ export default function App() {
                   paper={p}
                   isFav={isFavorite(p)}
                   onToggleFav={toggleFavorite}
-                  onViewed={addView}
+                  onViewed={handleViewed}
                 />
               ))}
             </div>
@@ -420,7 +448,7 @@ export default function App() {
                       paper={p}
                       isFav
                       onToggleFav={toggleFavorite}
-                      onViewed={addView}
+                      onViewed={handleViewed}
                     />
                   ))}
                 </div>
@@ -451,7 +479,7 @@ export default function App() {
                       paper={p}
                       isFav={isFavorite(p)}
                       onToggleFav={toggleFavorite}
-                      onViewed={addView}
+                      onViewed={handleViewed}
                       viewedAt={p.viewedAt}
                       onRemove={() => removeView(p.id)}
                     />
@@ -476,6 +504,23 @@ export default function App() {
           多源并行、先到先显示，结果 10 分钟本地缓存；收藏夹与浏览历史仅保存在本浏览器；「免费全文」指各数据源标记为开放获取（OA）的论文；📥 Sci-Hub 仅建议用于个人学习研究，请遵守所在地区法律与出版商版权规定。
         </p>
       </footer>
+
+      {hintModal && (
+        <CopyHintModal
+          text={hintModal.text}
+          formatLabel={hintModal.formatLabel}
+          onClose={() => setHintModal(null)}
+          onNeverHint={() => updateAutoCite({ hint: false })}
+        />
+      )}
+
+      {settingsOpen && (
+        <SettingsModal
+          settings={autoCite}
+          onUpdate={updateAutoCite}
+          onClose={() => setSettingsOpen(false)}
+        />
+      )}
     </div>
   );
 }
