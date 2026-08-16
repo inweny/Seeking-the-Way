@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "build:single": "vite build --config vite.singlefile.config.js",
+    "build:single": "vite build --config vite.singlefile.config.js && node scripts/fix-single-file.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
