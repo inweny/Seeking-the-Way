@@ -365,7 +365,7 @@ export default function App() {
                   ))}
                 </div>
                 <p className="hint">
-                  数据来自 OpenAlex、Semantic Scholar、Crossref、PubMed、arXiv 五个免费公开接口，多源并行、先到先显示；重复搜索自动走本地缓存秒开。
+                  数据来自 OpenAlex、Semantic Scholar、Crossref、PubMed、arXiv、IEEE 六个免费通道，多源并行、先到先显示；重复搜索自动走本地缓存秒开。
                 </p>
               </div>
             )}
@@ -473,7 +473,7 @@ export default function App() {
           （均为免费公开接口，无需密钥）
         </p>
         <p className="hint">
-          多源并行、先到先显示，结果 10 分钟本地缓存；收藏夹仅保存在本浏览器；「免费全文」指各数据源标记为开放获取（OA）的论文，实际下载请以目标网站为准。
+          多源并行、先到先显示，结果 10 分钟本地缓存；收藏夹与浏览历史仅保存在本浏览器；「免费全文」指各数据源标记为开放获取（OA）的论文；📥 Sci-Hub 仅建议用于个人学习研究，请遵守所在地区法律与出版商版权规定。
         </p>
       </footer>
     </div>

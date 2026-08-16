@@ -8,6 +8,7 @@ import { searchSemanticScholar } from './semanticscholar.js';
 import { searchCrossref } from './crossref.js';
 import { searchPubMed } from './pubmed.js';
 import { searchArxiv } from './arxiv.js';
+import { searchIEEE } from './ieee.js';
 import { readCache, writeCache } from './cache.js';
 export { detectIdentifier, fetchByIdentifier } from './identifier.js';
 
@@ -18,6 +19,7 @@ export const SOURCES = {
   crossref: 'Crossref',
   pubmed: 'PubMed',
   arxiv: 'arXiv',
+  ieee: 'IEEE',
 };
 
 /** 数据源元信息（不含 all） */
@@ -27,9 +29,12 @@ export const SOURCE_META = {
   crossref: { label: 'Crossref' },
   pubmed: { label: 'PubMed' },
   arxiv: { label: 'arXiv' },
+  ieee: { label: 'IEEE' },
 };
 
-export const ALL_SOURCES = Object.keys(SOURCE_META);
+// 「全部来源」并行检索的基础源；IEEE 是专用通道（内部已组合两个源），
+// 不重复加入 all，避免重复请求。
+export const ALL_SOURCES = ['openalex', 'semantic', 'crossref', 'pubmed', 'arxiv'];
 
 const PER_PAGE = 25;
 
@@ -93,6 +98,10 @@ export async function runSource(key, query, { oaOnly = true, sort = 'relevance',
       });
       break;
     }
+
+    case 'ieee':
+      result = await searchIEEE(query, { oaOnly, sort, page });
+      break;
 
     default:
       throw new Error(`未知数据源：${key}`);

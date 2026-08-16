@@ -1,12 +1,14 @@
 # 🥤 PaperFinder — 论文检索小工具
 
-聚合 OpenAlex、Semantic Scholar、Crossref、PubMed、arXiv 五个免费数据源，在线检索可免费下载的学术论文，多源并行、谁先到先显示。纯前端、无后端，支持本地双击即用。
+聚合 OpenAlex、Semantic Scholar、Crossref、PubMed、arXiv、IEEE 六个免费检索通道，在线检索可免费下载的学术论文，多源并行、谁先到先显示。纯前端、无后端，支持本地双击即用，并内置 Sci-Hub DOI 一键下载。
 
 > 我chovy! 怎么老师只叫我们查文献但是没教我们怎么查呀，没关系，网站很简陋，以后有什么想法我会继续跟进
 
 ## ✨ 功能
 
-- 🔍 全领域论文搜索（关键词即可），五源并行、跨源自动去重
+- 🔍 全领域论文搜索（关键词即可），六通道并行、跨源自动去重
+- 🎯 **IEEE 专属通道**：数据源下拉选「IEEE」，只检索 IEEE 期刊/会议论文
+- 📥 **Sci-Hub 下载**：论文卡片一键跳转 Sci-Hub 自动带入 DOI，多镜像可切换
 - ⚡ 谁先加载出来就先显示谁：结果按到达顺序增量渲染，最快的源 1~3 秒出结果，单个源失败不影响其他源
 - 🆓 「只看免费全文」开关（只显示开放获取 OA 论文）
 - 📑 排序：相关度 / 最新发布 / 被引最多（源内生效）
@@ -30,6 +32,8 @@
   - **Crossref**（[API](https://www.crossref.org/documentation/retrieve-metadata/rest-api/)）：全球期刊元数据注册库
   - **PubMed**（[E-utilities](https://www.ncbi.nlm.nih.gov/books/NBK25501/)）：生物医学文献库，有 PMC 号即全文免费开放
   - **arXiv**（[API](https://info.arxiv.org/help/api/index.html)）：预印本库，全部免费下载
+  - **IEEE**（组合通道）：通过 OpenAlex（来源名过滤）+ Semantic Scholar（venue 过滤）实现，无需 IEEE API Key
+- 下载辅助：**Sci-Hub**（`src/utils/scihub.js` 可配置镜像列表，仅建议个人学习研究使用）
 
 ---
 
@@ -122,6 +126,7 @@ paper-finder/
 │   │   ├── crossref.js     # Crossref 数据源
 │   │   ├── pubmed.js       # PubMed 数据源（NCBI E-utilities）
 │   │   ├── arxiv.js        # arXiv 数据源（多端点并行抢答 + 可配置镜像）
+│   │   ├── ieee.js         # IEEE 专属通道（OpenAlex + Semantic Scholar 组合）
 │   │   └── index.js        # 单源调度 runSource + 跨源去重 mergeAppend
 │   ├── components/
 │   │   └── ResultCard.jsx  # 结果卡片（收藏/多格式引用/全文链接）
@@ -132,7 +137,8 @@ paper-finder/
 │   ├── data/
 │   │   └── keywords.js     # 中英关键词词典 + 热门词
 │   └── utils/
-│       └── cite.js         # BibTeX / GB/T 7714 / RIS + 批量导出文件
+│       ├── cite.js         # BibTeX / GB/T 7714 / RIS + 批量导出文件
+│       └── scihub.js       # Sci-Hub 镜像列表 + DOI 下载地址生成
 ```
 
 ## 📜 数据来源与版权

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { copyText, toBibTeX, toGB7714, toRIS } from '../utils/cite.js';
 import { formatTimeAgo } from '../utils/formatTime.js';
+import { SCIHUB_MIRRORS, scihubUrl } from '../utils/scihub.js';
 
 function Meta({ paper }) {
   const bits = [];
@@ -27,6 +28,7 @@ const CITE_FORMATS = [
 export default function ResultCard({ paper, isFav, onToggleFav, onViewed, viewedAt, onRemove }) {
   const [copied, setCopied] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [sciMenuOpen, setSciMenuOpen] = useState(false);
 
   const notifyViewed = () => onViewed?.(paper);
 
@@ -72,6 +74,29 @@ export default function ResultCard({ paper, isFav, onToggleFav, onViewed, viewed
           <a className="btn" href={`https://doi.org/${paper.doi}`} target="_blank" rel="noreferrer" onClick={notifyViewed}>
             DOI
           </a>
+        )}
+        {paper.doi && (
+          <div className="cite-wrap">
+            <button className="btn btn-scihub" onClick={() => setSciMenuOpen((v) => !v)}>
+              📥 Sci-Hub
+            </button>
+            {sciMenuOpen && (
+              <div className="cite-menu">
+                {SCIHUB_MIRRORS.map((m) => (
+                  <a
+                    key={m}
+                    className="cite-item"
+                    href={scihubUrl(paper.doi, m)}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={notifyViewed}
+                  >
+                    {m.replace('https://', '')}
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
         )}
         <div className="cite-wrap">
           <button className="btn" onClick={() => setMenuOpen((v) => !v)}>

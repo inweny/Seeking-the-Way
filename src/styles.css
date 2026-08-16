@@ -378,6 +378,20 @@ body {
   color: var(--danger-fg);
 }
 
+.btn-scihub {
+  border-color: #e8b84b;
+  color: #a87a14;
+}
+
+[data-theme='dark'] .btn-scihub {
+  border-color: #8a6d1e;
+  color: #e6c86a;
+}
+
+.btn-scihub:hover {
+  background: var(--warn-bg);
+}
+
 /* ---------- 数据源状态条 ---------- */
 .src-status {
   display: flex;

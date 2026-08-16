@@ -70,18 +70,20 @@ export async function searchOpenAlexByDoi(doi) {
  * @param {'relevance'|'year'|'citations'} opts.sort 排序
  * @param {number} opts.perPage 每页数量
  * @param {number} opts.page 页码（从 1 开始）
+ * @param {string} opts.extraFilter 附加过滤条件（如限定来源）
  */
-export async function searchOpenAlex(query, { oaOnly = true, sort = 'relevance', perPage = 25, page = 1 } = {}) {
+export async function searchOpenAlex(query, { oaOnly = true, sort = 'relevance', perPage = 25, page = 1, extraFilter } = {}) {
   const params = new URLSearchParams();
   params.set('search', query);
   params.set('per-page', String(perPage));
-  params.set('page', String(page));
-  params.set('mailto', MAILTO);
 
   const filters = [];
   if (oaOnly) filters.push('open_access.is_oa:true');
   filters.push('type:article|preprint|review'); // 只要论文类
+  if (extraFilter) filters.push(extraFilter);
   if (filters.length) params.set('filter', filters.join(','));
+  params.set('page', String(page));
+  params.set('mailto', MAILTO);
 
   if (sort === 'year') params.set('sort', 'publication_date:desc');
   else if (sort === 'citations') params.set('sort', 'cited_by_count:desc');
